@@ -1,6 +1,8 @@
 name: Starter workflow
 
-on: push
+on:
+  push:
+  workflow_dispatch:
 
 permissions:
   contents: read
