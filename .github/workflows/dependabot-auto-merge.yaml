@@ -16,3 +16,4 @@ jobs:
     with:
       required-workflows: symfony_starter.yaml
       dispatch-after-merge: symfony_starter.yaml
+      transitive-update-types: version-update:semver-minor
