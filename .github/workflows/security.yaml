@@ -11,6 +11,8 @@ permissions:
 
 jobs:
   scan:
+    # The template has no composer.json until it is bootstrapped, so its image cannot be built
+    if: github.repository != 'barlito/php-starter'
     uses: barlito/ci/.github/workflows/image-scan.yaml@v1
     with:
       dockerfile: .docker/Dockerfile
