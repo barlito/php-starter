@@ -162,6 +162,50 @@ castor barlito:castor:set-stack-name my_project
 
 Then set `prod_host` in the `Makefile` and the host rules in `docker-compose-prod.yml`.
 
+## Logging
+
+Logs are scraped from the container's stdout/stderr, so they must be machine-readable and quiet.
+
+- **Caddy/FrankenPHP**: `.docker/franken/Caddyfile` sets `log { format json }` globally (no ANSI colours) and has no
+  access log (Traefik already logs every request). Startup and error logs are kept.
+- **Symfony**: once `symfony/monolog-bundle` is installed (`composer require symfony/monolog-bundle`), use this prod
+  config in `config/packages/monolog.yaml` and `config/packages/framework.yaml`:
+
+```yaml
+# monolog.yaml
+monolog:
+    channels:
+        - deprecation
+
+when@prod:
+    monolog:
+        handlers:
+            main:
+                type: stream
+                path: php://stderr
+                level: info
+                formatter: monolog.formatter.json
+                channels: ["!event", "!deprecation"]
+            console:
+                type: console
+                process_psr_3_messages: false
+                channels: ["!event", "!doctrine"]
+            # "null" on purpose: with no handler Monolog falls back to stderr
+            deprecation:
+                type: "null"
+                channels: [deprecation]
+```
+
+```yaml
+# framework.yaml: scanner 404/405 are not errors, any other exception is still logged
+framework:
+    exceptions:
+        Symfony\Component\HttpKernel\Exception\NotFoundHttpException:
+            log_level: debug
+        Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException:
+            log_level: debug
+```
+
 ## Secrets and variables for deploy
 
 Set on the `production` environment of the repository (see [barlito/ci](https://github.com/barlito/ci#variables-and-secrets)):
